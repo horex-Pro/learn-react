@@ -1,52 +1,78 @@
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import "./App.css";
 
-const initiaState = 0;
+// const initiaState = 0;
 
-function reducerFunction(state, action) {
+// function reducerFunction(state, action) {
+//   switch (action.type) {
+//     case "increment":
+//       return state + action.payload;
+
+//     case "decrement":
+//       return state + action.payload;
+
+//     case "reset":
+//       return initiaState;
+
+//     default:
+//       break;
+//   }
+// }
+
+const initialState = { loading: false, data: null, errors: false };
+
+function commentsReducer(state, action) {
   switch (action.type) {
-    case "increment":
-      return state + action.payload;
+    case "loading":
+      return { loading: true, data: null, errors: false };
+    case "succefull":
+      return { loading: false, data: action.payload, errors: false };
 
-    case "decrement":
-      return state + action.payload;
-
-    case "reset":
-      return initiaState;
+    case "failed":
+      return { loading: false, data: null, errors: action.payload };
 
     default:
-      break;
+      return "invalid type";
   }
 }
 
 function App() {
   // const [count, setCount] = useState(initiaState);
-  const [state, dispatch] = useReducer(reducerFunction, initiaState);
-  return (
-    <div>
-      <h1>hello react</h1>
-      <h2>{state}</h2>
-      <button onClick={() => dispatch({ type: "increment", payload: 1 })}>
-        +
-      </button>
-      <button onClick={() => dispatch({ type: "increment", payload: 10 })}>
-        +10
-      </button>
-      <button onClick={() => dispatch({ type: "increment", payload: 100 })}>
-        +100
-      </button>
-      <button onClick={() => dispatch({ type: "decrement", payload: -1 })}>
-        -
-      </button>
-      <button onClick={() => dispatch({ type: "decrement", payload: -10 })}>
-        -10
-      </button>
-      <button onClick={() => dispatch({ type: "decrement", payload: -100 })}>
-        -100
-      </button>
-      <button onClick={() => dispatch({ type: "reset" })}>reset</button>
-    </div>
-  );
+  // const [state, dispatch] = useReducer(reducerFunction, initiaState);
+
+  const [comments, dispatch] = useReducer(commentsReducer, initialState);
+
+  console.log(comments);
+
+  useEffect(() => {
+    async function getComments() {
+      try {
+        dispatch({ type: "loading" });
+        const response = await fetch(
+          "https://jsonplaceholder.typicode.com/comments",
+        );
+
+        const data = await response.json();
+        dispatch({ type: "succefull", payload: data });
+      } catch (error) {
+        dispatch({ type: "failed", payload: error });
+      }
+    }
+
+    getComments();
+  }, []);
+
+  if (comments.loading) return <p>loading comments...</p>;
+  if (comments.data)
+    return (
+      <div>
+        {comments.data.map((comment) => (
+          <p>{comment.body}</p>
+        ))}
+      </div>
+    );
+
+  if (comments.errors) return <p>{comments.errors.message}</p>;
 }
 
 export default App;
